@@ -32,3 +32,4 @@ Thumbs.db
 
 # source PDFs (inputs of npm run import; kept locally)
 /*.pdf
+.claude/launch.json
