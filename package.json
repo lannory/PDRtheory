@@ -11,6 +11,7 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "typecheck:scripts": "tsc -p tsconfig.scripts.json",
+    "import": "tsx scripts/import/index.ts",
     "import:dump": "tsx scripts/import/dump-layout.ts"
   },
   "dependencies": {
