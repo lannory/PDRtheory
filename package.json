@@ -10,18 +10,21 @@
     "lint": "oxlint",
     "test": "vitest run",
     "test:watch": "vitest",
-    "typecheck:scripts": "tsc -p tsconfig.scripts.json"
+    "typecheck:scripts": "tsc -p tsconfig.scripts.json",
+    "import:dump": "tsx scripts/import/dump-layout.ts"
   },
   "dependencies": {
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },
   "devDependencies": {
+    "@napi-rs/canvas": "^0.1.65",
     "@types/node": "^26.6.11",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.3.0",
     "oxlint": "^1.95.0",
+    "pdfjs-dist": "^4.10.38",
     "tsx": "^4.23.15",
     "typescript": "~7.0.2",
     "vite": "^8.4.0",
