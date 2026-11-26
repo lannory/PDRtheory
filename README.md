@@ -30,7 +30,10 @@ npm install
 npm run dev     # локальний сервер
 npm test        # тести (Vitest)
 npm run build   # збірка
+npm run deploy  # зібрати й опублікувати dist/ у гілку gh-pages (GitHub Pages)
 ```
+
+Сайт опубліковано на GitHub Pages: https://lannory.github.io/PDRtheory/
 
 ## Пояснення до питань
 

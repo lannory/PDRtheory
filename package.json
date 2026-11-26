@@ -13,7 +13,8 @@
     "typecheck:scripts": "tsc -p tsconfig.scripts.json",
     "import": "tsx scripts/import/index.ts",
     "import:dump": "tsx scripts/import/dump-layout.ts",
-    "explain": "tsx scripts/explain/generate.ts"
+    "explain": "tsx scripts/explain/generate.ts",
+    "deploy": "tsx scripts/deploy.ts"
   },
   "dependencies": {
     "idb": "^8.0.4",
