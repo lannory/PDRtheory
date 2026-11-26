@@ -47,6 +47,14 @@ describe('AppStore', () => {
     expect(snap.session?.answers).toEqual({ '1-1': 2, '1-2': 1 })
   })
 
+  it('records a standalone answer without touching the session', async () => {
+    const { store } = await makeStore()
+    const session = store.startSession('topic', ids)
+    expect(store.answerStandalone('1-3', 2, 100)).toBe(false)
+    expect(store.getState().stats.get('1-3')?.inMistakes).toBe(true)
+    expect(store.getState().session).toEqual(session)
+  })
+
   it('finishes a practice session into history', async () => {
     const { store, storage } = await makeStore()
     store.startSession('topic', ids)

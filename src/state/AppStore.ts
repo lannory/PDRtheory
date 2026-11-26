@@ -107,6 +107,32 @@ export class AppStore {
     this.persist(this.storage.saveSession(session))
   }
 
+  /** Records an answer given outside of a session (single question page). */
+  answerStandalone(questionId: string, chosen: number, timeMs: number, now = Date.now()): boolean | null {
+    const question = this.data.byId.get(questionId)
+    if (!question) return null
+    const correct = question.correct === chosen
+    this.recordAnswer({
+      questionId,
+      topicId: question.topicId,
+      chosen,
+      correct,
+      at: now,
+      timeMs: Math.max(0, Math.min(MAX_ANSWER_TIME_MS, timeMs)),
+      mode: 'single',
+      sessionId: 'single',
+    })
+    return correct
+  }
+
+  private recordAnswer(record: AnswerRecord) {
+    const stat = applyAnswer(this.state.stats.get(record.questionId), record.questionId, record.correct, record.at, this.state.settings)
+    const stats = new Map(this.state.stats)
+    stats.set(record.questionId, stat)
+    this.set({ stats, answers: [...this.state.answers, record] })
+    this.persist(this.storage.addAnswer(record, stat))
+  }
+
   /** Answers the question on screen. Answers are final (no changing). */
   choose(questionId: string, chosen: number, timeMs: number, now = Date.now()): ChooseResult | null {
     const session = this.state.session
@@ -115,12 +141,7 @@ export class AppStore {
     const correct = question.correct === chosen
     const spent = Math.max(0, Math.min(MAX_ANSWER_TIME_MS, timeMs))
 
-    const record: AnswerRecord = { questionId, topicId: question.topicId, chosen, correct, at: now, timeMs: spent, mode: session.mode, sessionId: session.id }
-    const stat = applyAnswer(this.state.stats.get(questionId), questionId, correct, now, this.state.settings)
-    const stats = new Map(this.state.stats)
-    stats.set(questionId, stat)
-    this.set({ stats, answers: [...this.state.answers, record] })
-    this.persist(this.storage.addAnswer(record, stat))
+    this.recordAnswer({ questionId, topicId: question.topicId, chosen, correct, at: now, timeMs: spent, mode: session.mode, sessionId: session.id })
 
     const next: Session = { ...session, answers: { ...session.answers, [questionId]: chosen }, activeMs: session.activeMs + spent, updatedAt: now }
     if (next.exam) {
