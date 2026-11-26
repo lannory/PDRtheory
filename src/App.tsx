@@ -8,6 +8,7 @@ import type { StorageAdapter } from './storage/StorageAdapter.ts'
 import { loadBank, loadExplanations } from './data/loadData.ts'
 import { ConfirmProvider } from './components/Confirm.tsx'
 import { Layout } from './components/Layout.tsx'
+import { ResumeGate } from './components/ResumeGate.tsx'
 import { HomePage } from './pages/HomePage.tsx'
 import { TopicsPage } from './pages/TopicsPage.tsx'
 import { TestPage } from './pages/TestPage.tsx'
@@ -54,20 +55,22 @@ export default function App() {
       <Theme />
       <ConfirmProvider>
         <HashRouter>
-          <Routes>
-            <Route element={<Layout />}>
-              <Route index element={<HomePage />} />
-              <Route path="topics" element={<TopicsPage />} />
-              <Route path="all" element={<AllPage />} />
-              <Route path="exam" element={<ExamPage />} />
-              <Route path="mistakes" element={<MistakesPage />} />
-              <Route path="settings" element={<SettingsPage />} />
-              <Route path="question/:id" element={<QuestionPage />} />
-              <Route path="test" element={<TestPage />} />
-              <Route path="result/:id" element={<ResultPage />} />
-              <Route path="*" element={<Navigate to="/" replace />} />
-            </Route>
-          </Routes>
+          <ResumeGate>
+            <Routes>
+              <Route element={<Layout />}>
+                <Route index element={<HomePage />} />
+                <Route path="topics" element={<TopicsPage />} />
+                <Route path="all" element={<AllPage />} />
+                <Route path="exam" element={<ExamPage />} />
+                <Route path="mistakes" element={<MistakesPage />} />
+                <Route path="settings" element={<SettingsPage />} />
+                <Route path="question/:id" element={<QuestionPage />} />
+                <Route path="test" element={<TestPage />} />
+                <Route path="result/:id" element={<ResultPage />} />
+                <Route path="*" element={<Navigate to="/" replace />} />
+              </Route>
+            </Routes>
+          </ResumeGate>
         </HashRouter>
       </ConfirmProvider>
     </StoreContext.Provider>
