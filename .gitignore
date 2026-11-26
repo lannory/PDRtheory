@@ -1,0 +1,31 @@
+# deps / build
+node_modules
+dist
+dist-ssr
+*.local
+*.tsbuildinfo
+
+# logs
+logs
+*.log
+npm-debug.log*
+
+# secrets
+.env
+.env.*
+!.env.example
+
+# generated caches (re-creatable by scripts)
+.cache/
+data/cache/
+*.traineddata
+
+# editor / OS
+.vscode/*
+!.vscode/extensions.json
+.idea
+.DS_Store
+Thumbs.db
+
+# Claude Code local settings
+.claude/settings.local.json
