@@ -40,9 +40,24 @@ export interface AppState {
   stats: Map<string, QuestionStat>
   answers: AnswerRecord[]
   results: SessionResult[]
+  /** The test on screen. */
   session: Session | null
+  /** Other unfinished tests, newest first, at most one per kind (see sessionKind). */
+  paused: Session[]
   /** Last persistence error, shown to the user. */
   storageError: string | null
+}
+
+/** Tests of the same kind replace each other; tests of different kinds are kept side by side. */
+export const sessionKind = (s: Pick<Session, 'mode' | 'topicId'>): string => `${s.mode}:${s.topicId ?? ''}`
+
+/** All unfinished tests: the one on screen first, then the paused ones. */
+export const unfinishedSessions = (st: Pick<AppState, 'session' | 'paused'>): Session[] => (st.session ? [st.session, ...st.paused] : st.paused)
+
+/** The unfinished test of a given kind, wherever it is. */
+export function findUnfinished(st: Pick<AppState, 'session' | 'paused'>, mode: Mode, topicId?: string): Session | null {
+  const kind = sessionKind({ mode, topicId })
+  return unfinishedSessions(st).find((s) => sessionKind(s) === kind) ?? null
 }
 
 export interface ChooseResult {
@@ -85,13 +100,44 @@ export class AppStore {
 
   /* --- sessions ------------------------------------------------------------ */
 
+  /**
+   * Starts a new test. An unfinished test of another kind is paused (kept with
+   * its answers and position); one of the same kind is replaced.
+   */
   startSession(mode: Mode, questionIds: string[], opts: { topicId?: string; current?: number; now?: number } = {}): Session {
     const s = this.state.settings
     const exam = mode === 'exam' ? { remainingMs: s.examMinutes * 60_000, limitMs: s.examMinutes * 60_000, maxMistakes: s.examMaxMistakes } : undefined
     const session = newSession(mode, questionIds, { ...opts, exam })
-    this.set({ session })
-    this.persist(this.storage.saveSession(session))
+    const kind = sessionKind(session)
+    this.activate(session, unfinishedSessions(this.state).filter((x) => sessionKind(x) !== kind))
     return session
+  }
+
+  /** Brings a paused test back on screen; the one on screen is paused. */
+  resumeSession(id: string): Session | null {
+    const all = unfinishedSessions(this.state)
+    const session = all.find((x) => x.id === id)
+    if (!session) return null
+    if (session !== this.state.session) this.activate(session, all.filter((x) => x.id !== id))
+    return session
+  }
+
+  /** Drops an unfinished test (its answers stay in the statistics). */
+  discardSession(id: string) {
+    if (this.state.session?.id === id) this.saveSession(null)
+    else this.savePaused(this.state.paused.filter((x) => x.id !== id))
+  }
+
+  private activate(session: Session, others: Session[]) {
+    const paused = [...others].sort((a, b) => b.updatedAt - a.updatedAt)
+    this.set({ session, paused })
+    this.persist(this.storage.saveSession(session))
+    this.persist(this.storage.savePaused(paused))
+  }
+
+  private savePaused(paused: Session[]) {
+    this.set({ paused })
+    this.persist(this.storage.savePaused(paused))
   }
 
   setCurrent(index: number) {
@@ -198,8 +244,8 @@ export class AppStore {
   }
 
   exportProgress() {
-    const { answers, results, session, settings, stats } = this.state
-    return toExport({ settings, answers, results, session, stats: [...stats.values()] }, settings)
+    const { answers, results, session, paused, settings, stats } = this.state
+    return toExport({ settings, answers, results, session, paused, stats: [...stats.values()] }, settings)
   }
 
   async replaceProgress(snapshot: ProgressSnapshot) {
@@ -220,6 +266,7 @@ function fromSnapshot(s: ProgressSnapshot): AppState {
     answers: s.answers,
     results: s.results,
     session: s.session,
+    paused: s.paused ?? [],
     storageError: null,
   }
 }

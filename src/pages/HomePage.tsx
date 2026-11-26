@@ -2,12 +2,27 @@ import { Link } from 'react-router'
 import { useAppState, useStore } from '../state/StoreContext.tsx'
 import { groupProgress, overview } from '../progress/stats.ts'
 import { questionsForCategory } from '../progress/progress.ts'
-import { sessionLabel } from '../lib/useStartSession.ts'
-import { percent } from '../lib/format.ts'
+import { unfinishedSessions } from '../state/AppStore.ts'
+import { sessionLabel, useResumeSession } from '../lib/useStartSession.ts'
+import { useConfirm } from '../components/Confirm.tsx'
+import { clock, percent } from '../lib/format.ts'
+import type { Session } from '../types/progress.ts'
 
 export function HomePage() {
   const store = useStore()
-  const { session, stats, answers, results, settings } = useAppState()
+  const state = useAppState()
+  const { stats, answers, results, settings } = state
+  const unfinished = unfinishedSessions(state)
+  const resume = useResumeSession()
+  const confirm = useConfirm()
+  const discard = async (s: Session) => {
+    const ok = await confirm({
+      title: 'Закрити тест?',
+      body: `«${sessionLabel(s, store.data)}» буде закрито без результату. Відповіді, які ви вже дали, залишаться в статистиці.`,
+      confirmText: 'Закрити',
+    })
+    if (ok) store.discardSession(s.id)
+  }
   const pool = questionsForCategory(store.data.bank, settings.category)
   const p = groupProgress(pool, stats)
   const o = overview(answers, results)
@@ -22,20 +37,26 @@ export function HomePage() {
         </p>
       </div>
 
-      {session && (
-        <div className="card" style={{ borderColor: 'var(--accent)' }}>
-          <div className="row">
-            <div>
-              <strong>Незавершений тест: {sessionLabel(session, store.data)}</strong>
-              <div className="muted small">
-                Відповідей {Object.keys(session.answers).length} з {session.questionIds.length}
+      {unfinished.length > 0 && (
+        <div className="card stack" style={{ borderColor: 'var(--accent)', gap: 12 }}>
+          {unfinished.map((s) => (
+            <div className="row" key={s.id}>
+              <div>
+                <strong>Незавершений тест: {sessionLabel(s, store.data)}</strong>
+                <div className="muted small">
+                  Відповідей {Object.keys(s.answers).length} з {s.questionIds.length}, ви зупинились на питанні {s.current + 1}
+                  {s.exam ? ` · залишилось ${clock(s.exam.remainingMs)}` : ''}
+                </div>
               </div>
+              <span className="spacer" />
+              <button className="btn primary" onClick={() => resume(s.id)}>
+                Продовжити
+              </button>
+              <button className="btn ghost" onClick={() => void discard(s)} aria-label={`Закрити тест «${sessionLabel(s, store.data)}»`}>
+                Закрити
+              </button>
             </div>
-            <span className="spacer" />
-            <Link to="/test" className="btn primary">
-              Продовжити
-            </Link>
-          </div>
+          ))}
         </div>
       )}
 

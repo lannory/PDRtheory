@@ -9,7 +9,10 @@ export interface ProgressSnapshot {
   answers: AnswerRecord[]
   stats: QuestionStat[]
   results: SessionResult[]
+  /** The test on screen (or the last one opened). */
   session: Session | null
+  /** Other unfinished tests, one per kind (mode + topic); kept when another test is started. */
+  paused: Session[]
 }
 
 export interface StorageAdapter {
@@ -26,6 +29,9 @@ export interface StorageAdapter {
   /** The unfinished test; null clears it. */
   saveSession(session: Session | null): Promise<void>
 
+  /** The other unfinished tests (replaces the stored list). */
+  savePaused(sessions: Session[]): Promise<void>
+
   /** Replaces all progress (import from file / reset). */
   replaceAll(data: ProgressSnapshot): Promise<void>
 }
@@ -40,5 +46,6 @@ export function toExport(s: ProgressSnapshot, settings: Settings): ProgressExpor
     stats: s.stats,
     results: s.results,
     session: s.session,
+    paused: s.paused,
   }
 }

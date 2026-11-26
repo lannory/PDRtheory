@@ -48,7 +48,10 @@ export interface ExamState {
   maxMistakes: number
 }
 
-/** A test in progress (one at a time); persisted so it survives a reload. */
+/**
+ * A test in progress; persisted so it survives a reload. One is on screen
+ * (AppState.session); unfinished tests of other kinds wait in AppState.paused.
+ */
 export interface Session {
   id: string
   mode: Mode
@@ -118,4 +121,6 @@ export interface ProgressExport {
   stats: QuestionStat[]
   results: SessionResult[]
   session: Session | null
+  /** Other unfinished tests (absent in files exported before this field existed). */
+  paused?: Session[]
 }

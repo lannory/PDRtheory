@@ -19,7 +19,7 @@ const adapters: [string, () => StorageAdapter][] = [
 
 describe.each(adapters)('%s', (_name, make) => {
   it('starts empty', async () => {
-    expect(await make().load()).toEqual({ settings: null, session: null, answers: [], stats: [], results: [] })
+    expect(await make().load()).toEqual({ settings: null, session: null, paused: [], answers: [], stats: [], results: [] })
   })
 
   it('persists settings, answers, stats, session and results', async () => {
@@ -40,11 +40,19 @@ describe.each(adapters)('%s', (_name, make) => {
 
     await st.saveSession(null)
     expect((await st.load()).session).toBeNull()
+
+    const other = newSession('all', ['1-1'])
+    await st.savePaused([session, other])
+    expect((await st.load()).paused.map((x) => x.id)).toEqual([session.id, other.id])
+    await st.savePaused([])
+    expect((await st.load()).paused).toEqual([])
   })
 
   it('round-trips through an export file', async () => {
     const a = make()
     await a.addAnswer(answer, stat)
+    const paused = newSession('mistakes', ['1-1'])
+    await a.savePaused([paused])
     const file = JSON.stringify(toExport(await a.load(), DEFAULT_SETTINGS))
     const b = make()
     await b.replaceAll(parseProgressFile(file))
@@ -52,6 +60,7 @@ describe.each(adapters)('%s', (_name, make) => {
     expect(snap.answers).toEqual([answer])
     expect(snap.stats).toEqual([stat])
     expect(snap.settings).toEqual(DEFAULT_SETTINGS)
+    expect(snap.paused).toEqual([paused])
   })
 })
 
@@ -60,5 +69,10 @@ describe('parseProgressFile', () => {
     expect(() => parseProgressFile('not json')).toThrow(ImportError)
     expect(() => parseProgressFile('{"a":1}')).toThrow(/не файл прогресу/)
     expect(() => parseProgressFile(JSON.stringify({ format: 'pdr-progress', version: 1, answers: [{}], stats: [], results: [] }))).toThrow(/відповіді/)
+  })
+
+  it('accepts files exported before paused tests existed', () => {
+    const snap = parseProgressFile(JSON.stringify({ format: 'pdr-progress', version: 1, answers: [], stats: [], results: [], session: null }))
+    expect(snap.paused).toEqual([])
   })
 })

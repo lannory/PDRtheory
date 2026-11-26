@@ -4,7 +4,7 @@ import type { AnswerRecord, QuestionStat, Session, SessionResult, Settings } fro
 import type { ProgressSnapshot, StorageAdapter } from './StorageAdapter.ts'
 
 interface PdrDB extends DBSchema {
-  kv: { key: string; value: Settings | Session }
+  kv: { key: string; value: Settings | Session | Session[] }
   answers: { key: number; value: AnswerRecord; indexes: { byQuestion: string } }
   stats: { key: string; value: QuestionStat }
   results: { key: string; value: SessionResult }
@@ -12,6 +12,7 @@ interface PdrDB extends DBSchema {
 
 const SETTINGS = 'settings'
 const SESSION = 'session'
+const PAUSED = 'paused'
 
 export class IndexedDbStorage implements StorageAdapter {
   private db: Promise<IDBPDatabase<PdrDB>>
@@ -30,9 +31,10 @@ export class IndexedDbStorage implements StorageAdapter {
 
   async load(): Promise<ProgressSnapshot> {
     const db = await this.db
-    const [settings, session, answers, stats, results] = await Promise.all([
+    const [settings, session, paused, answers, stats, results] = await Promise.all([
       db.get('kv', SETTINGS),
       db.get('kv', SESSION),
+      db.get('kv', PAUSED),
       db.getAll('answers'),
       db.getAll('stats'),
       db.getAll('results'),
@@ -40,6 +42,7 @@ export class IndexedDbStorage implements StorageAdapter {
     return {
       settings: (settings as Settings | undefined) ?? null,
       session: (session as Session | undefined) ?? null,
+      paused: Array.isArray(paused) ? paused : [],
       answers,
       stats,
       results: results.sort((a, b) => a.finishedAt - b.finishedAt),
@@ -65,6 +68,10 @@ export class IndexedDbStorage implements StorageAdapter {
     else await db.delete('kv', SESSION)
   }
 
+  async savePaused(sessions: Session[]): Promise<void> {
+    await (await this.db).put('kv', sessions, PAUSED)
+  }
+
   async replaceAll(data: ProgressSnapshot): Promise<void> {
     const db = await this.db
     const tx = db.transaction(['kv', 'answers', 'stats', 'results'], 'readwrite')
@@ -76,6 +83,7 @@ export class IndexedDbStorage implements StorageAdapter {
     ]
     if (data.settings) ops.push(tx.objectStore('kv').put(data.settings, SETTINGS))
     if (data.session) ops.push(tx.objectStore('kv').put(data.session, SESSION))
+    if (data.paused.length) ops.push(tx.objectStore('kv').put(data.paused, PAUSED))
     for (const a of data.answers) ops.push(tx.objectStore('answers').add(a))
     for (const s of data.stats) ops.push(tx.objectStore('stats').put(s))
     for (const r of data.results) ops.push(tx.objectStore('results').put(r))

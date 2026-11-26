@@ -1,6 +1,6 @@
 import { useNavigate } from 'react-router'
 import type { Mode, Session } from '../types/progress.ts'
-import type { AppData } from '../state/AppStore.ts'
+import { findUnfinished, type AppData } from '../state/AppStore.ts'
 import { useStore } from '../state/StoreContext.tsx'
 import { useConfirm } from '../components/Confirm.tsx'
 import { nQuestions } from './format.ts'
@@ -22,6 +22,17 @@ export function sessionLabel(s: Pick<Session, 'mode' | 'topicId'>, data: AppData
   }
 }
 
+/** Opens an unfinished test (on screen or paused). */
+export function useResumeSession() {
+  const store = useStore()
+  const navigate = useNavigate()
+  return (id: string, current?: number) => {
+    if (!store.resumeSession(id)) return
+    if (current !== undefined) store.setCurrent(current)
+    navigate('/test')
+  }
+}
+
 export interface StartRequest {
   mode: Mode
   questionIds: string[]
@@ -32,8 +43,9 @@ export interface StartRequest {
 }
 
 /**
- * Starts a test. If another test is unfinished, asks first; if the same kind
- * of test is unfinished (same mode and topic), offers to continue it.
+ * Starts a test. Unfinished tests of other kinds are not touched — they are
+ * paused and can be continued later. If a test of the same kind (same mode and
+ * topic) is unfinished, offers to continue it.
  */
 export function useStartSession() {
   const store = useStore()
@@ -41,36 +53,22 @@ export function useStartSession() {
   const navigate = useNavigate()
 
   return async function start(req: StartRequest): Promise<boolean> {
-    const active = store.getState().session
-    if (active) {
-      const label = sessionLabel(active, store.data)
-      const answered = Object.keys(active.answers).length
-      const same = active.mode === req.mode && active.topicId === req.topicId && active.mode !== 'single'
-      if (same && req.continueSilently) {
+    const existing = req.mode === 'single' ? null : findUnfinished(store.getState(), req.mode, req.topicId)
+    if (existing) {
+      const resume = () => {
+        store.resumeSession(existing.id)
         if (req.current !== undefined) store.setCurrent(req.current)
         navigate('/test')
         return true
       }
-      if (same) {
-        const cont = await confirm({
-          title: 'Продовжити?',
-          body: `«${label}» не завершено: відповідей ${answered} з ${active.questionIds.length}.`,
-          confirmText: 'Продовжити',
-          cancelText: 'Почати заново',
-        })
-        if (cont) {
-          if (req.current !== undefined) store.setCurrent(req.current)
-          navigate('/test')
-          return true
-        }
-      } else {
-        const ok = await confirm({
-          title: 'Почати новий тест?',
-          body: `Незавершений тест «${label}» (${answered} з ${nQuestions(active.questionIds.length)}) буде закрито. Відповіді, які ви вже дали, залишаться в статистиці.`,
-          confirmText: 'Почати новий',
-        })
-        if (!ok) return false
-      }
+      if (req.continueSilently) return resume()
+      const cont = await confirm({
+        title: 'Продовжити?',
+        body: `«${sessionLabel(existing, store.data)}» не завершено: відповідей ${Object.keys(existing.answers).length} з ${nQuestions(existing.questionIds.length)}.`,
+        confirmText: 'Продовжити',
+        cancelText: 'Почати заново',
+      })
+      if (cont) return resume()
     }
     if (!req.questionIds.length) return false
     store.startSession(req.mode, req.questionIds, { topicId: req.topicId, current: req.current })

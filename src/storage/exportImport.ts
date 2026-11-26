@@ -1,5 +1,5 @@
 /** Export of progress to a JSON file and validated import back. */
-import { DEFAULT_SETTINGS, type ProgressExport, type Settings } from '../types/progress.ts'
+import { DEFAULT_SETTINGS, type ProgressExport, type Session, type Settings } from '../types/progress.ts'
 import type { ProgressSnapshot } from './StorageAdapter.ts'
 
 export class ImportError extends Error {}
@@ -27,8 +27,11 @@ export function parseProgressFile(text: string): ProgressSnapshot {
   if (badResult) throw new ImportError('Пошкоджений запис результату у файлі.')
 
   const settings: Settings = { ...DEFAULT_SETTINGS, ...(isObj(data.settings) ? (data.settings as Partial<Settings>) : {}) }
-  const session = isObj(data.session) && Array.isArray(data.session.questionIds) ? (data.session as unknown as ProgressSnapshot['session']) : null
+  const isSession = (v: unknown): v is Session => isObj(v) && typeof v.id === 'string' && typeof v.mode === 'string' && Array.isArray(v.questionIds) && isObj(v.answers)
+  const session = isSession(data.session) ? data.session : null
+  const paused = Array.isArray(data.paused) ? data.paused.filter(isSession) : []
   return {
+    paused,
     settings,
     answers: answers as ProgressExport['answers'],
     stats: stats as ProgressExport['stats'],

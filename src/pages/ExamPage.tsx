@@ -1,16 +1,18 @@
-import { Link, useNavigate } from 'react-router'
+import { Link } from 'react-router'
 import { useAppState, useStore } from '../state/StoreContext.tsx'
+import { findUnfinished } from '../state/AppStore.ts'
 import { questionsForCategory } from '../progress/progress.ts'
 import { selectExamQuestions } from '../exam/select.ts'
-import { useStartSession } from '../lib/useStartSession.ts'
+import { useResumeSession, useStartSession } from '../lib/useStartSession.ts'
 import { clock, dateTime, duration } from '../lib/format.ts'
 
 export function ExamPage() {
   const store = useStore()
-  const { settings, session, results, stats } = useAppState()
+  const state = useAppState()
+  const { settings, results, stats } = state
   const start = useStartSession()
-  const navigate = useNavigate()
-  const activeExam = session?.mode === 'exam' ? session : null
+  const resume = useResumeSession()
+  const activeExam = findUnfinished(state, 'exam')
   const exams = results.filter((r) => r.mode === 'exam').slice(-5).reverse()
 
   const begin = () => {
@@ -40,7 +42,7 @@ export function ExamPage() {
         </ul>
         {activeExam ? (
           <div className="row">
-            <button className="btn primary" onClick={() => navigate('/test')}>
+            <button className="btn primary" onClick={() => resume(activeExam.id)}>
               Продовжити іспит · залишилось {clock(activeExam.exam?.remainingMs ?? 0)}
             </button>
             <button className="btn" onClick={begin}>

@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { useAppState, useStore } from '../state/StoreContext.tsx'
+import { findUnfinished } from '../state/AppStore.ts'
 import { questionsForCategory, topicsForCategory } from '../progress/progress.ts'
 import { groupProgress } from '../progress/stats.ts'
 import { useStartSession } from '../lib/useStartSession.ts'
@@ -9,14 +10,15 @@ import type { Topic } from '../types/question.ts'
 /** "Усі підряд": every question of the category in order, with jumping to any number. */
 export function AllPage() {
   const store = useStore()
-  const { settings, stats, session } = useAppState()
+  const state = useAppState()
+  const { settings, stats } = state
   const start = useStartSession()
   const pool = questionsForCategory(store.data.bank, settings.category)
   const ids = pool.map((q) => q.id)
   const p = groupProgress(pool, stats)
   const [num, setNum] = useState('')
 
-  const active = session?.mode === 'all' ? session : null
+  const active = findUnfinished(state, 'all')
   const go = (index: number) => void start({ mode: 'all', questionIds: ids, current: index, continueSilently: true })
 
   // Global numbers of every topic inside the sequence.

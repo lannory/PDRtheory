@@ -53,7 +53,7 @@ export function SettingsPage() {
       danger: true,
     })
     if (!ok) return
-    await store.replaceProgress({ settings, answers: [], stats: [], results: [], session: null })
+    await store.replaceProgress({ settings, answers: [], stats: [], results: [], session: null, paused: [] })
     setMessage({ ok: true, text: 'Прогрес скинуто.' })
   }
 
