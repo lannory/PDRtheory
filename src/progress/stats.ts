@@ -98,3 +98,33 @@ export function dailyProgress(answers: AnswerRecord[]): DayPoint[] {
   }
   return [...days.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([day, d]) => ({ day, ...d, accuracy: d.correct / d.answers }))
 }
+
+export interface DaySlot {
+  day: string
+  answers: number
+  correct: number
+  /** null for days without answers (drawn as a gap). */
+  accuracy: number | null
+}
+
+/**
+ * Continuous range of calendar days ending today: from the first day with
+ * answers, but at most `maxDays` long. Days without answers are filled in.
+ */
+export function dayRange(points: DayPoint[], now: number, maxDays: number): DaySlot[] {
+  if (!points.length) return []
+  const byDay = new Map(points.map((p) => [p.day, p]))
+  const end = new Date(now)
+  end.setHours(12, 0, 0, 0)
+  const first = new Date(`${points[0].day}T12:00:00`)
+  const out: DaySlot[] = []
+  for (let i = maxDays - 1; i >= 0; i--) {
+    const d = new Date(end)
+    d.setDate(end.getDate() - i)
+    if (d < first) continue
+    const key = localDay(d.getTime())
+    const p = byDay.get(key)
+    out.push(p ? { ...p } : { day: key, answers: 0, correct: 0, accuracy: null })
+  }
+  return out
+}

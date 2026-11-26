@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react'
-import { useNavigate } from 'react-router'
+import { useLocation, useNavigate } from 'react-router'
 import { useStore } from '../state/StoreContext.tsx'
 import { sessionLabel } from '../lib/useStartSession.ts'
 import { clock, nQuestions } from '../lib/format.ts'
@@ -33,6 +33,7 @@ export function restartIds(store: AppStore, s: Session): string[] {
 export function ResumeGate({ children }: { children: ReactNode }) {
   const store = useStore()
   const navigate = useNavigate()
+  const location = useLocation()
   const [pending, setPending] = useState(() => store.getState().session !== null)
   const session = store.getState().session
 
@@ -73,7 +74,7 @@ export function ResumeGate({ children }: { children: ReactNode }) {
             Почати заново
           </button>
           <span className="spacer" />
-          <button className="btn ghost" onClick={() => done('/')}>
+          <button className="btn ghost" onClick={() => done(location.pathname === '/test' ? '/' : undefined)}>
             Пізніше
           </button>
         </div>
