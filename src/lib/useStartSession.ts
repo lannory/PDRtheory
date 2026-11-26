@@ -27,6 +27,8 @@ export interface StartRequest {
   questionIds: string[]
   topicId?: string
   current?: number
+  /** Continue a matching unfinished session without asking (e.g. jumping to a number). */
+  continueSilently?: boolean
 }
 
 /**
@@ -44,6 +46,11 @@ export function useStartSession() {
       const label = sessionLabel(active, store.data)
       const answered = Object.keys(active.answers).length
       const same = active.mode === req.mode && active.topicId === req.topicId && active.mode !== 'single'
+      if (same && req.continueSilently) {
+        if (req.current !== undefined) store.setCurrent(req.current)
+        navigate('/test')
+        return true
+      }
       if (same) {
         const cont = await confirm({
           title: 'Продовжити?',
