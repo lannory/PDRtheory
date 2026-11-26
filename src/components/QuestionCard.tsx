@@ -77,7 +77,7 @@ export function ExplanationBlock({ explanation }: { explanation: Explanation }) 
     <div className="explanation">
       <p>{explanation.text}</p>
       <p className="small muted">
-        {explanation.rules.length > 0 && <>ПДР: п. {explanation.rules.join(', ')} · </>}
+        {explanation.rules.length > 0 && <>ПДР: {explanation.rules.map((r) => (r.includes('.') ? `п. ${r}` : `розділ ${r}`)).join(', ')} · </>}
         {explanation.source === 'generated' ? 'Пояснення згенеровано автоматично (ШІ), перевіряйте за текстом ПДР.' : 'Офіційне пояснення.'}
       </p>
     </div>
