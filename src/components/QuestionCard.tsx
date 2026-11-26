@@ -61,7 +61,7 @@ export function QuestionCard({ question, topic, chosen, reveal, explanation, onC
         </div>
       )}
 
-      {reveal && answered && explanation && <ExplanationBlock explanation={explanation} />}
+      {reveal && answered && (explanation ? <ExplanationBlock explanation={explanation} /> : <p className="small muted" style={{ marginTop: 12 }}>Пояснення до цього питання поки немає.</p>)}
 
       {zoom && (
         <div className="lightbox" onClick={() => setZoom(null)} role="dialog" aria-label="Збільшене зображення">

@@ -12,7 +12,8 @@
     "test:watch": "vitest",
     "typecheck:scripts": "tsc -p tsconfig.scripts.json",
     "import": "tsx scripts/import/index.ts",
-    "import:dump": "tsx scripts/import/dump-layout.ts"
+    "import:dump": "tsx scripts/import/dump-layout.ts",
+    "explain": "tsx scripts/explain/generate.ts"
   },
   "dependencies": {
     "idb": "^8.0.4",
@@ -21,6 +22,7 @@
     "react-router": "^8.5.3"
   },
   "devDependencies": {
+    "@anthropic-ai/sdk": "^1.14.0",
     "@napi-rs/canvas": "^0.1.65",
     "@types/node": "^26.6.11",
     "@types/react": "^19.3.3",
@@ -32,6 +34,7 @@
     "tsx": "^4.23.15",
     "typescript": "~7.0.2",
     "vite": "^8.4.0",
-    "vitest": "^5.1.2"
+    "vitest": "^5.1.2",
+    "zod": "^4.6.7"
   }
 }
