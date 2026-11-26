@@ -16,12 +16,12 @@ export function TestPage() {
   const { session } = useAppState()
   const navigate = useNavigate()
   const confirm = useConfirm()
-  const shownAt = useRef(performance.now())
+  const shownAt = useRef(0)
   /** Id of the result this page just produced: once the session is gone we go there, not home. */
-  const finishedId = useRef<string | null>(null)
+  const [finishedId, setFinishedId] = useState<string | null>(null)
   const showResult = useCallback(
     (id: string) => {
-      finishedId.current = id
+      setFinishedId(id)
       navigate(`/result/${id}`, { replace: true })
     },
     [navigate],
@@ -123,7 +123,7 @@ export function TestPage() {
     return () => window.removeEventListener('keydown', onKey)
   }, [store, choose, next, prev])
 
-  if (!session || !qid) return <Navigate to={finishedId.current ? `/result/${finishedId.current}` : '/'} replace />
+  if (!session || !qid) return <Navigate to={finishedId ? `/result/${finishedId}` : '/'} replace />
   const question = store.data.byId.get(qid)
   if (!question) return <Navigate to="/" replace />
 

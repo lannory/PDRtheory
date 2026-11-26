@@ -6,17 +6,21 @@ import { QuestionCard } from '../components/QuestionCard.tsx'
 /** A single question (from the mistakes list or statistics); does not affect the active test. */
 export function QuestionPage() {
   const { id = '' } = useParams()
+  // key: a new question starts with fresh state
+  return <SingleQuestion key={id} id={id} />
+}
+
+function SingleQuestion({ id }: { id: string }) {
   const store = useStore()
   const { stats } = useAppState()
   const navigate = useNavigate()
   const [chosen, setChosen] = useState<number | undefined>(undefined)
-  const shownAt = useRef(performance.now())
+  const shownAt = useRef(0)
   const question = store.data.byId.get(id)
 
   useEffect(() => {
-    setChosen(undefined)
     shownAt.current = performance.now()
-  }, [id])
+  }, [])
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {

@@ -4,6 +4,7 @@ import { questionsForCategory, topicsForCategory } from '../progress/progress.ts
 import { groupProgress } from '../progress/stats.ts'
 import { useStartSession } from '../lib/useStartSession.ts'
 import { percent } from '../lib/format.ts'
+import type { Topic } from '../types/question.ts'
 
 /** "Усі підряд": every question of the category in order, with jumping to any number. */
 export function AllPage() {
@@ -19,12 +20,10 @@ export function AllPage() {
   const go = (index: number) => void start({ mode: 'all', questionIds: ids, current: index, continueSilently: true })
 
   // Global numbers of every topic inside the sequence.
-  let offset = 0
-  const ranges = topicsForCategory(store.data.bank, settings.category).map((t) => {
-    const from = offset + 1
-    offset += t.questionCount
-    return { topic: t, from, to: offset }
-  })
+  const ranges = topicsForCategory(store.data.bank, settings.category).reduce<{ topic: Topic; from: number; to: number }[]>((acc, t) => {
+    const from = (acc.at(-1)?.to ?? 0) + 1
+    return [...acc, { topic: t, from, to: from + t.questionCount - 1 }]
+  }, [])
 
   return (
     <div className="stack">

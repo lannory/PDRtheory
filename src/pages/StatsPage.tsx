@@ -14,8 +14,9 @@ export function StatsPage() {
   const { answers, results, stats, settings } = useAppState()
   const [weakFirst, setWeakFirst] = useState(false)
   const [allTopics, setAllTopics] = useState(false)
+  const [now] = useState(() => Date.now())
   const o = overview(answers, results)
-  const days = dayRange(dailyProgress(answers), Date.now(), 30)
+  const days = dayRange(dailyProgress(answers), now, 30)
   const hard = hardestQuestions(stats.values(), 15)
   const exams = results.filter((r) => r.mode === 'exam').reverse()
 
