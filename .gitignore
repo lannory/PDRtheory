@@ -29,3 +29,6 @@ Thumbs.db
 
 # Claude Code local settings
 .claude/settings.local.json
+
+# source PDFs (inputs of npm run import; kept locally)
+/*.pdf
