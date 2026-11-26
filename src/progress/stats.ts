@@ -41,6 +41,8 @@ export interface Overview {
   testsDone: number
   examsDone: number
   examsPassed: number
+  /** Mean duration of finished exams (including those that ran out of time), null if none. */
+  avgExamMs: number | null
 }
 
 export function overview(answers: AnswerRecord[], results: SessionResult[]): Overview {
@@ -54,6 +56,7 @@ export function overview(answers: AnswerRecord[], results: SessionResult[]): Ove
     testsDone: results.filter((r) => r.mode !== 'exam').length,
     examsDone: exams.length,
     examsPassed: exams.filter((r) => r.outcome === 'passed').length,
+    avgExamMs: exams.length ? exams.reduce((s, r) => s + r.durationMs, 0) / exams.length : null,
   }
 }
 

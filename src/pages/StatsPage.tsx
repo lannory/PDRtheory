@@ -45,6 +45,7 @@ export function StatsPage() {
         <Tile value={String(o.testsDone)} label="тестів пройдено" />
         <Tile value={String(o.examsDone)} label="іспитів" />
         <Tile value={o.examsDone ? percent(o.examsPassed, o.examsDone) : '—'} label="іспитів складено" />
+        <Tile value={o.avgExamMs === null ? '—' : duration(o.avgExamMs)} label="у середньому на іспит" />
         <Tile value={String(o.answers)} label={`відповідей · ${percent(o.correctAnswers, o.answers)} правильних`} />
         <Tile value={duration(o.studyMs)} label="загальний час навчання" />
         <Tile value={o.avgAnswerMs === null ? '—' : duration(o.avgAnswerMs)} label="у середньому на питання" />

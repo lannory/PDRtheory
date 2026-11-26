@@ -30,9 +30,9 @@ describe('groupProgress', () => {
 describe('overview', () => {
   it('summarises answers, time and exams', () => {
     const results = [
-      { mode: 'exam', outcome: 'passed' },
-      { mode: 'exam', outcome: 'failed-time' },
-      { mode: 'topic' },
+      { mode: 'exam', outcome: 'passed', durationMs: 600_000 },
+      { mode: 'exam', outcome: 'failed-time', durationMs: 1_200_000 },
+      { mode: 'topic', durationMs: 50_000 },
     ] as SessionResult[]
     expect(overview([ans(1, true, 2000), ans(2, false, 4000)], results)).toEqual({
       answers: 2,
@@ -42,7 +42,9 @@ describe('overview', () => {
       testsDone: 1,
       examsDone: 2,
       examsPassed: 1,
+      avgExamMs: 900_000,
     })
+    expect(overview([], []).avgExamMs).toBeNull()
   })
 })
 
