@@ -17,6 +17,15 @@ export function TestPage() {
   const navigate = useNavigate()
   const confirm = useConfirm()
   const shownAt = useRef(performance.now())
+  /** Id of the result this page just produced: once the session is gone we go there, not home. */
+  const finishedId = useRef<string | null>(null)
+  const showResult = useCallback(
+    (id: string) => {
+      finishedId.current = id
+      navigate(`/result/${id}`, { replace: true })
+    },
+    [navigate],
+  )
   const qid = session?.questionIds[session.current]
 
   useEffect(() => {
@@ -34,10 +43,10 @@ export function TestPage() {
       const now = performance.now()
       const result = store.tickExam(now - last)
       last = now
-      if (result) navigate(`/result/${result.id}`, { replace: true })
+      if (result) showResult(result.id)
     }, 1000)
     return () => window.clearInterval(id)
-  }, [isExam, store, navigate])
+  }, [isExam, store, showResult])
 
   const total = session?.questionIds.length ?? 0
   const current = session?.current ?? 0
@@ -46,7 +55,7 @@ export function TestPage() {
     (n: number) => {
       if (!qid) return
       const res = store.choose(qid, n, performance.now() - shownAt.current)
-      if (res?.finished) navigate(`/result/${res.finished.id}`, { replace: true })
+      if (res?.finished) showResult(res.finished.id)
       else if (res && isExam) {
         // In the exam move on to the next unanswered question automatically.
         const s = store.getState().session
@@ -60,7 +69,7 @@ export function TestPage() {
         }
       }
     },
-    [qid, store, navigate, isExam],
+    [qid, store, showResult, isExam],
   )
 
   const finish = useCallback(async () => {
@@ -77,8 +86,8 @@ export function TestPage() {
       if (!ok) return
     }
     const r = store.finishSession()
-    if (r) navigate(`/result/${r.id}`, { replace: true })
-  }, [store, confirm, navigate])
+    if (r) showResult(r.id)
+  }, [store, confirm, showResult])
 
   const next = useCallback(() => {
     if (!session) return
@@ -114,7 +123,7 @@ export function TestPage() {
     return () => window.removeEventListener('keydown', onKey)
   }, [store, choose, next, prev])
 
-  if (!session || !qid) return <Navigate to="/" replace />
+  if (!session || !qid) return <Navigate to={finishedId.current ? `/result/${finishedId.current}` : '/'} replace />
   const question = store.data.byId.get(qid)
   if (!question) return <Navigate to="/" replace />
 

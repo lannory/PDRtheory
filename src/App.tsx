@@ -13,6 +13,7 @@ import { TopicsPage } from './pages/TopicsPage.tsx'
 import { TestPage } from './pages/TestPage.tsx'
 import { ResultPage } from './pages/ResultPage.tsx'
 import { AllPage } from './pages/AllPage.tsx'
+import { ExamPage } from './pages/ExamPage.tsx'
 
 async function createStore(): Promise<AppStore> {
   let storage: StorageAdapter
@@ -55,6 +56,7 @@ export default function App() {
               <Route index element={<HomePage />} />
               <Route path="topics" element={<TopicsPage />} />
               <Route path="all" element={<AllPage />} />
+              <Route path="exam" element={<ExamPage />} />
               <Route path="test" element={<TestPage />} />
               <Route path="result/:id" element={<ResultPage />} />
               <Route path="*" element={<Navigate to="/" replace />} />
