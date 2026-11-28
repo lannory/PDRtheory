@@ -1,4 +1,7 @@
+import fs from 'node:fs'
 import http from 'node:http'
+import os from 'node:os'
+import path from 'node:path'
 import type { AddressInfo } from 'node:net'
 import { SignJWT } from 'jose'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
@@ -12,9 +15,11 @@ const SECRET = 'test-secret-test-secret-test-secret-1234'
 let server: http.Server
 let db: Db
 let base: string
+let dir: string
 
 beforeEach(async () => {
-  db = new Db(':memory:')
+  dir = fs.mkdtempSync(path.join(os.tmpdir(), 'pdr-test-'))
+  db = new Db({ url: `file:${path.join(dir, 'test.db')}` })
   server = http.createServer(createApp({ db, jwtSecret: SECRET, corsOrigins: ['https://site.example'] }))
   await new Promise<void>((r) => server.listen(0, '127.0.0.1', r))
   base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`
@@ -23,6 +28,12 @@ beforeEach(async () => {
 afterEach(async () => {
   await new Promise((r) => server.close(r))
   db.close()
+  // Windows may still hold the file for a moment after close; a leftover temp dir is harmless.
+  try {
+    fs.rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 50 })
+  } catch {
+    /* ignore */
+  }
 })
 
 async function post<T = unknown>(path: string, body: unknown, token?: string) {
