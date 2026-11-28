@@ -65,9 +65,10 @@ export function createApp(cfg: AppConfig): http.RequestListener {
 
   async function authUser(req: Req): Promise<UserRow> {
     const m = /^Bearer (.+)$/.exec(req.headers.authorization ?? '')
-    const id = m ? await jwt.verify(m[1]!) : null
-    const user = id ? await db.userById(id) : null
-    if (!user) throw new HttpError(401, 'Потрібно увійти.')
+    const token = m ? await jwt.verify(m[1]!) : null
+    const user = token ? await db.userById(token.userId) : null
+    // A token older than the account was issued to a deleted account that had the same id.
+    if (!user || token!.issuedAt < Math.floor(user.created_at / 1000)) throw new HttpError(401, 'Потрібно увійти.')
     return user
   }
 

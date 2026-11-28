@@ -102,6 +102,23 @@ describe('auth', () => {
     expect((await post('/api/sync', { epoch: null, since: 0 }, expired)).status).toBe(401)
   })
 
+  it('rejects a token of a deleted account whose id was reused', async () => {
+    const old = await register('old@example.com')
+    // Wipe the database (same JWT secret); a new account gets the same id.
+    server.closeAllConnections()
+    await new Promise((r) => server.close(r))
+    db.close()
+    await new Promise((r) => setTimeout(r, 1100))
+    db = new Db({ url: `file:${path.join(dir, 'fresh.db')}` })
+    server = http.createServer(createApp({ db, jwtSecret: SECRET, corsOrigins: ['https://site.example'] }))
+    await new Promise<void>((r) => server.listen(Number(new URL(base).port), '127.0.0.1', r))
+    const fresh = await register('new@example.com')
+    expect(fresh.user.id).toBe(old.user.id)
+
+    expect((await post('/api/sync', { epoch: null, since: 0 }, old.accessToken)).status).toBe(401)
+    expect((await post('/api/sync', { epoch: null, since: 0 }, fresh.accessToken)).status).toBe(200)
+  })
+
   it('rotates refresh tokens: the old one stops working', async () => {
     const r = await register()
     const next = await post<AuthResponse>('/api/auth/refresh', { refreshToken: r.refreshToken })

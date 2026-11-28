@@ -149,6 +149,32 @@ describe('sync between devices', () => {
     expect(a.store.getState().stats.get('1-1')?.inMistakes).toBe(true)
   })
 
+  it('after the account is deleted and registered again, the device uploads its progress', async () => {
+    const a = await device()
+    await a.sync.login('me@example.com', 'password123', 'register')
+    a.store.answerStandalone('1-1', 2, 100)
+    await a.sync.syncNow()
+
+    // The database is wiped: same port, empty data (the new account will get id 1 again).
+    server.closeAllConnections()
+    await new Promise((r) => server.close(r))
+    db.close()
+    await new Promise((r) => setTimeout(r, 1100)) // the new account is created in a later second than the old token
+    db = new Db({ url: `file:${path.join(dir, 'fresh.db')}` })
+    server = http.createServer(createApp({ db, jwtSecret: 'x'.repeat(40) }))
+    await new Promise<void>((r) => server.listen(Number(new URL(base).port), '127.0.0.1', r))
+
+    await a.sync.syncNow()
+    expect(a.sync.getStatus().state).toBe('expired')
+    await a.sync.login('me@example.com', 'new-password1', 'register')
+    expect(a.sync.getStatus().user?.id).toBe(1) // id reused; the old access token must not work for it
+    expect(a.store.getState().answers).toHaveLength(1) // kept on the device
+
+    const b = await device()
+    await b.sync.login('me@example.com', 'new-password1', 'login')
+    expect(b.store.getState().stats.get('1-1')?.inMistakes).toBe(true)
+  })
+
   it('keeps changes made offline and sends them later', async () => {
     const a = await device()
     await a.sync.login('me@example.com', 'password123', 'register')

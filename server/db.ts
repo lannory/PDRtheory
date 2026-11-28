@@ -21,6 +21,7 @@ export interface UserRow {
   id: number
   email: string
   password_hash: string
+  created_at: number
   epoch: number
   seq: number
 }
@@ -76,7 +77,7 @@ export interface DbConfig {
   authToken?: string
 }
 
-const toUser = (r: Row): UserRow => ({ id: Number(r.id), email: String(r.email), password_hash: String(r.password_hash), epoch: Number(r.epoch), seq: Number(r.seq) })
+const toUser = (r: Row): UserRow => ({ id: Number(r.id), email: String(r.email), password_hash: String(r.password_hash), created_at: Number(r.created_at), epoch: Number(r.epoch), seq: Number(r.seq) })
 
 export class Db {
   private client: Client

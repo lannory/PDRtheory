@@ -124,12 +124,15 @@ export class SyncController {
   async login(email: string, password: string, mode: 'login' | 'register'): Promise<void> {
     const previous = this.auth.user
     const user = mode === 'register' ? await this.auth.register(email, password) : await this.auth.login(email, password)
-    if (previous && previous.id !== user.id) {
-      // Progress here belongs to the other account (its session had expired): don't merge it into this one.
+    // The email decides whose progress this is (an account deleted and registered again gets a new id or reuses one).
+    if (previous && previous.email !== user.email) {
+      // Progress here belongs to another account (its session had expired): don't merge it into this one.
       this.storage.enabled = false
       await this.store.replaceProgress(emptyProgress(this.store.snapshot()))
     }
-    if (!previous || previous.id !== user.id) this.outbox.clear()
+    // Always start with a full merge: the account may have lost data this device still has
+    // (e.g. it was deleted and registered again), which an incremental sync would never resend.
+    this.outbox.clear()
     this.storage.enabled = true
     this.set({ state: 'idle', user, error: null, pending: this.outbox.pending })
     this.listen()
