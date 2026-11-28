@@ -194,6 +194,11 @@ main {
   .topbar-inner {
     justify-content: space-between;
   }
+  /* account + settings buttons sit together on the right */
+  .topbar-inner .brand + .topnav + .mobile-only {
+    margin-left: auto;
+    margin-right: -8px;
+  }
   main {
     padding-bottom: calc(var(--nav-h) + 24px + env(safe-area-inset-bottom));
   }
@@ -355,6 +360,8 @@ main {
 
 input[type='number'],
 input[type='text'],
+input[type='email'],
+input[type='password'],
 select {
   min-height: 40px;
   padding: 6px 10px;
@@ -792,5 +799,113 @@ th.num {
 @media (max-width: 760px) {
   .tile .value {
     font-size: 1.3rem;
+  }
+}
+
+/* labelled form field (account page) */
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-width: 360px;
+}
+
+/* ------------------------------------------------------------------ */
+/* Motion (minimal; switched off for prefers-reduced-motion)           */
+/* ------------------------------------------------------------------ */
+:root {
+  --ease: cubic-bezier(0.2, 0.7, 0.3, 1);
+  --t-fast: 120ms;
+  --t-med: 220ms;
+}
+
+@keyframes fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes pop-in {
+  from {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* hover / press feedback */
+.btn,
+.option,
+.topic-item,
+.navgrid button,
+.topnav a,
+.bottomnav a,
+.option .key {
+  transition:
+    background-color var(--t-fast) ease,
+    border-color var(--t-fast) ease,
+    color var(--t-fast) ease,
+    filter var(--t-fast) ease,
+    transform var(--t-fast) ease;
+}
+.btn:active:not(:disabled),
+.option:active:not(:disabled),
+.navgrid button:active {
+  transform: scale(0.98);
+}
+
+/* page enters (each route mounts a fresh element) */
+main > * {
+  animation: fade-up var(--t-med) var(--ease) both;
+}
+
+/* next question in a test / exam */
+.card:has(> .options) {
+  animation: fade-in var(--t-med) ease both;
+}
+
+/* answer feedback */
+.verdict,
+.explanation {
+  animation: fade-up var(--t-med) var(--ease) both;
+}
+
+/* overlays */
+.modal-backdrop,
+.lightbox {
+  animation: fade-in var(--t-fast) ease both;
+}
+.modal,
+.lightbox img {
+  animation: pop-in var(--t-med) var(--ease) both;
+}
+
+/* progress bars fill in */
+.progress > span {
+  transition: width 400ms var(--ease);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 1ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 1ms !important;
   }
 }

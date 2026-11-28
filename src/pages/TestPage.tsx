@@ -152,6 +152,7 @@ export function TestPage() {
       </div>
 
       <QuestionCard
+        key={question.id}
         question={question}
         topic={store.data.topicById.get(question.topicId)}
         chosen={chosen}
