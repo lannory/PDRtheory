@@ -1,14 +1,20 @@
 import { useRef, useState } from 'react'
+import { Link } from 'react-router'
 import { useAppState, useStore } from '../state/StoreContext.tsx'
 import { useConfirm } from '../components/Confirm.tsx'
 import { allCategories, questionsForCategory } from '../progress/progress.ts'
 import { exportFileName, ImportError, parseProgressFile } from '../storage/exportImport.ts'
 import { DEFAULT_SETTINGS, type Settings } from '../types/progress.ts'
+import { useSyncStatus } from '../sync/SyncContext.tsx'
+import { nAnswers, nTests } from '../lib/format.ts'
 
 export function SettingsPage() {
   const store = useStore()
   const { settings, answers, results } = useAppState()
   const confirm = useConfirm()
+  const sync = useSyncStatus()
+  const synced = sync.user !== null
+  const everywhere = synced ? ' — у цьому браузері та в акаунті на всіх пристроях' : ' у цьому браузері'
   const fileRef = useRef<HTMLInputElement>(null)
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null)
   const cats = allCategories(store.data.bank)
@@ -31,7 +37,7 @@ export function SettingsPage() {
       const snapshot = parseProgressFile(await file.text())
       const ok = await confirm({
         title: 'Імпортувати прогрес?',
-        body: `У файлі: відповідей ${snapshot.answers.length}, тестів та іспитів ${snapshot.results.length}. Поточний прогрес у цьому браузері буде замінено.`,
+        body: `У файлі: відповідей ${snapshot.answers.length}, тестів та іспитів ${snapshot.results.length}. Поточний прогрес буде замінено${everywhere}.`,
         confirmText: 'Замінити',
         danger: true,
       })
@@ -48,7 +54,7 @@ export function SettingsPage() {
   const reset = async () => {
     const ok = await confirm({
       title: 'Скинути весь прогрес?',
-      body: 'Буде видалено історію відповідей, статистику, список помилок і незавершений тест. Скасувати це неможливо — спершу можна експортувати прогрес у файл.',
+      body: `Буде видалено історію відповідей, статистику, список помилок і незавершені тести${everywhere}. Скасувати це неможливо — спершу можна експортувати прогрес у файл.`,
       confirmText: 'Скинути',
       danger: true,
     })
@@ -122,7 +128,16 @@ export function SettingsPage() {
       <section className="card stack">
         <h2>Прогрес</h2>
         <p className="muted small" style={{ margin: 0 }}>
-          Прогрес зберігається в цьому браузері ({answers.length} відповідей, {results.length} тестів та іспитів). Збережіть його у файл, щоб не втратити або перенести на інший пристрій.
+          {synced ? (
+            <>
+              Прогрес ({nAnswers(answers.length)}, {nTests(results.length)} та іспитів) синхронізується з акаунтом <Link to="/account">{sync.user?.email}</Link>.
+            </>
+          ) : (
+            <>
+              Прогрес зберігається в цьому браузері ({answers.length} відповідей, {results.length} тестів та іспитів). <Link to="/account">Увійдіть в акаунт</Link>, щоб користуватися
+              ним з кількох пристроїв, або збережіть його у файл.
+            </>
+          )}
         </p>
         <div className="row">
           <button className="btn primary" onClick={exportFile}>

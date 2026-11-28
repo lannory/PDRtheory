@@ -244,8 +244,19 @@ export class AppStore {
   }
 
   exportProgress() {
+    return toExport(this.snapshot(), this.state.settings)
+  }
+
+  /** Current progress in storage form. */
+  snapshot(): ProgressSnapshot {
     const { answers, results, session, paused, settings, stats } = this.state
-    return toExport({ settings, answers, results, session, paused, stats: [...stats.values()] }, settings)
+    return { settings, answers, results, session, paused, stats: [...stats.values()] }
+  }
+
+  /** Takes over progress that came from the sync server (the caller persists it). */
+  adoptSnapshot(snapshot: ProgressSnapshot) {
+    this.state = { ...fromSnapshot(snapshot), storageError: this.state.storageError }
+    for (const fn of this.listeners) fn()
   }
 
   async replaceProgress(snapshot: ProgressSnapshot) {

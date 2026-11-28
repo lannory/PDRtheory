@@ -10,6 +10,8 @@ export function plural(n: number, forms: [string, string, string]): string {
 
 export const nQuestions = (n: number) => `${n} ${plural(n, ['питання', 'питання', 'питань'])}`
 export const nMistakes = (n: number) => `${n} ${plural(n, ['помилка', 'помилки', 'помилок'])}`
+export const nAnswers = (n: number) => `${n} ${plural(n, ['відповідь', 'відповіді', 'відповідей'])}`
+export const nTests = (n: number) => `${n} ${plural(n, ['тест', 'тести', 'тестів'])}`
 
 export function percent(part: number, total: number): string {
   if (!total) return '—'
