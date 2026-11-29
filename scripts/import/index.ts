@@ -6,7 +6,8 @@
  *   --skip-images   do not re-render pictures (keep existing files)
  *   --review        also render review sheets (data/cache/review/*.png) for checking answers by eye
  *
- * Inputs : tests.pdf, answers.pdf, data/answer-overrides.json (manual fixes)
+ * Inputs : tests.pdf, answers.pdf, data/answer-overrides.json (manual answer fixes),
+ *          data/text-fixes.json (missing spaces etc. in the PDF text)
  * Outputs: public/data/questions.json, public/data/images/*.webp,
  *          data/import-report.md, data/cache/* (caches, not committed)
  */
@@ -21,6 +22,7 @@ import { scanAnswers, type ScanResult } from './answers-scan.ts'
 import { decodeAnswers } from './answers-decode.ts'
 import { renderReviewSheets } from './review-sheet.ts'
 import { validate, writeReport, type Overrides } from './report.ts'
+import { textFixer, type TextFixes } from './text-fixes.ts'
 
 const args = new Set(process.argv.slice(2))
 const ROOT = process.cwd()
@@ -30,6 +32,7 @@ const CACHE = path.join(ROOT, 'data/cache')
 const OUT_DIR = path.join(ROOT, 'public/data')
 const IMG_DIR = path.join(OUT_DIR, 'images')
 const OVERRIDES = path.join(ROOT, 'data/answer-overrides.json')
+const TEXT_FIXES = path.join(ROOT, 'data/text-fixes.json')
 
 const log = (s: string) => console.log(s)
 const t0 = Date.now()
@@ -113,6 +116,8 @@ if (args.has('--review')) {
 /* 5. assemble, validate, write ------------------------------------------- */
 log('5/5 Збираю й перевіряю…')
 const ocrById = new Map(decoded.answers.map((a) => [`${a.topicId}-${a.number}`, a]))
+const textFixes: TextFixes = fs.existsSync(TEXT_FIXES) ? JSON.parse(fs.readFileSync(TEXT_FIXES, 'utf8')) : { fixes: {} }
+const fixText = textFixer(textFixes.fixes)
 const questions: Question[] = parsed.questions.map((q) => {
   const id = `${q.topicId}-${q.number}`
   const ov = overrides.answers[id]
@@ -121,8 +126,8 @@ const questions: Question[] = parsed.questions.map((q) => {
     id,
     topicId: q.topicId,
     number: q.number,
-    text: q.text,
-    options: q.options,
+    text: fixText.apply(q.text),
+    options: q.options.map((o) => ({ ...o, text: fixText.apply(o.text) })),
     correct: ov?.answer ?? ocr?.answer ?? 0,
     images: imagesOf.get(id) ?? [],
     page: q.page,
@@ -132,7 +137,7 @@ const questions: Question[] = parsed.questions.map((q) => {
 const topics: Topic[] = parsed.topics.map((t, order) => ({
   id: t.id,
   order,
-  title: topicTitle(t.rawTitle),
+  title: fixText.apply(topicTitle(t.rawTitle)),
   categories: topicCategories(t.rawTitle),
   questionCount: questions.filter((q) => q.topicId === t.id).length,
 }))
@@ -151,5 +156,7 @@ writeReport(path.join(ROOT, 'data/import-report.md'), result)
 
 log('')
 log(result.summary.join('\n'))
+log(`Виправлень тексту (data/text-fixes.json): ${fixText.count()}`)
+if (fixText.unused().length) log(`  Не знайдено в PDF (застарілі ключі): ${fixText.unused().join(', ')}`)
 log(`\nГотово за ${((Date.now() - t0) / 1000).toFixed(0)} с. Звіт: data/import-report.md`)
 process.exit(0)
