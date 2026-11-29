@@ -23,6 +23,10 @@ npm run import -- --review       # аркуші для перевірки від
 тож з них скрипт навчає шаблони цифр саме цього скану й ними читає відповіді. Ручні виправлення
 (звірені зі сканом) лежать у `data/answer-overrides.json` і мають пріоритет над OCR.
 
+У самому `tests.pdf` подекуди немає пробілів між словами (наприклад, «гальмівнихмеханізмів»). Такі
+місця виправляє `data/text-fixes.json`: ключ — фрагмент із PDF, значення — правильний текст. Імпорт
+застосовує ці заміни до питань, варіантів і назв тем і повідомляє про ключі, яких уже немає в PDF.
+
 ## Розробка
 
 ```sh
@@ -41,7 +45,7 @@ npm run deploy  # зібрати й опублікувати dist/ у гілку
 (email + пароль): тоді прогрес синхронізується з сервером, і на іншому пристрої після входу буде та сама статистика.
 Під час першого входу прогрес із цього браузера додається до акаунту. Вихід видаляє прогрес з пристрою (в акаунті він лишається).
 
-Сервер — `server/` (Node ≥ 22.6, вбудований `node:sqlite`, без фреймворку):
+Сервер — `server/` (Node, без фреймворку; база — libSQL: локально файл SQLite, на Vercel — Turso):
 
 - пароль — scrypt; access-токен — JWT HS256 на 15 хв (`Authorization: Bearer`), refresh-токен — випадковий,
   у базі лише його SHA-256, ротується при кожному оновленні, живе 60 днів;
@@ -57,9 +61,16 @@ npm run dev:server   # сервер на :8787 (Vite проксіює /api), б�
 npm run dev          # сайт
 ```
 
-Розгортання: сервер потрібно запустити окремо (будь-який хостинг з Node), задати `JWT_SECRET`, `NODE_ENV=production`
-і `CORS_ORIGINS` (адреса сайту). Для сайту на GitHub Pages перед `npm run deploy` вкажіть адресу сервера у `VITE_API_URL`
-(файл `.env`). Або один сервер віддає і сайт, і API: `npm run build`, потім `STATIC_DIR=dist npm run server`. Змінні — у `.env.example`.
+Розгортання — Vercel (проєкт `pdr-exam`, https://pdr-exam.vercel.app): сайт віддається як статика, а `/api` — функція
+`api/index.ts` (регіон `dub1`, як і база). База — Turso з Vercel Marketplace (змінні `TURSO_DATABASE_URL`,
+`TURSO_AUTH_TOKEN` додає інтеграція), `JWT_SECRET` задано в налаштуваннях проєкту. Що не вантажити на Vercel — у `.vercelignore`.
+
+```sh
+npx vercel deploy          # preview
+npx vercel deploy --prod   # продакшн
+```
+
+Власний сервер теж можливий: `npm run build`, потім `STATIC_DIR=dist npm run server` (змінні — у `.env.example`).
 
 ## Пояснення до питань
 
@@ -75,6 +86,8 @@ npx tsx scripts/explain/manual.ts status                 # скільки поя
 npx tsx scripts/explain/manual.ts show 16.2 1 20          # текст питань і правильні відповіді
 npx tsx scripts/explain/manual.ts sheet 16.2 1 20         # аркуші з ілюстраціями → data/cache/explain-sheets/
 npx tsx scripts/explain/manual.ts add batch.json          # { "16.2-1": ["текст", ["16"], "необов'язковий сумнів"] }
+                                                          # ["текст"] — переписати текст, зберігши пункти ПДР і сумнів
+npx tsx scripts/explain/manual.ts weak 5                  # пояснення, що майже лише повторюють питання й відповідь
 ```
 
 Генерація через API (потрібен `ANTHROPIC_API_KEY` у середовищі або у файлі `.env`, див. `.env.example`) пропускає

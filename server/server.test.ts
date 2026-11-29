@@ -1,4 +1,7 @@
+import fs from 'node:fs'
 import http from 'node:http'
+import os from 'node:os'
+import path from 'node:path'
 import type { AddressInfo } from 'node:net'
 import { SignJWT } from 'jose'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
@@ -12,9 +15,11 @@ const SECRET = 'test-secret-test-secret-test-secret-1234'
 let server: http.Server
 let db: Db
 let base: string
+let dir: string
 
 beforeEach(async () => {
-  db = new Db(':memory:')
+  dir = fs.mkdtempSync(path.join(os.tmpdir(), 'pdr-test-'))
+  db = new Db({ url: `file:${path.join(dir, 'test.db')}` })
   server = http.createServer(createApp({ db, jwtSecret: SECRET, corsOrigins: ['https://site.example'] }))
   await new Promise<void>((r) => server.listen(0, '127.0.0.1', r))
   base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`
@@ -23,6 +28,12 @@ beforeEach(async () => {
 afterEach(async () => {
   await new Promise((r) => server.close(r))
   db.close()
+  // Windows may still hold the file for a moment after close; a leftover temp dir is harmless.
+  try {
+    fs.rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 50 })
+  } catch {
+    /* ignore */
+  }
 })
 
 async function post<T = unknown>(path: string, body: unknown, token?: string) {
@@ -89,6 +100,23 @@ describe('auth', () => {
     const r = await register()
     const expired = await new SignJWT({}).setProtectedHeader({ alg: 'HS256' }).setSubject(String(r.user.id)).setIssuer('pdr-exam').setAudience('pdr-exam-api').setIssuedAt(1).setExpirationTime(2).sign(new TextEncoder().encode(SECRET))
     expect((await post('/api/sync', { epoch: null, since: 0 }, expired)).status).toBe(401)
+  })
+
+  it('rejects a token of a deleted account whose id was reused', async () => {
+    const old = await register('old@example.com')
+    // Wipe the database (same JWT secret); a new account gets the same id.
+    server.closeAllConnections()
+    await new Promise((r) => server.close(r))
+    db.close()
+    await new Promise((r) => setTimeout(r, 1100))
+    db = new Db({ url: `file:${path.join(dir, 'fresh.db')}` })
+    server = http.createServer(createApp({ db, jwtSecret: SECRET, corsOrigins: ['https://site.example'] }))
+    await new Promise<void>((r) => server.listen(Number(new URL(base).port), '127.0.0.1', r))
+    const fresh = await register('new@example.com')
+    expect(fresh.user.id).toBe(old.user.id)
+
+    expect((await post('/api/sync', { epoch: null, since: 0 }, old.accessToken)).status).toBe(401)
+    expect((await post('/api/sync', { epoch: null, since: 0 }, fresh.accessToken)).status).toBe(200)
   })
 
   it('rotates refresh tokens: the old one stops working', async () => {

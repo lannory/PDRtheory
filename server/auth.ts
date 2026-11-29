@@ -61,12 +61,12 @@ export class Jwt {
       .sign(this.key)
   }
 
-  /** User id from a valid token, or null (bad signature, expired, wrong issuer/audience/alg). */
-  async verify(token: string): Promise<number | null> {
+  /** User id and issue time (s) from a valid token, or null (bad signature, expired, wrong issuer/audience/alg). */
+  async verify(token: string): Promise<{ userId: number; issuedAt: number } | null> {
     try {
-      const { payload } = await jwtVerify(token, this.key, { issuer: ISSUER, audience: AUDIENCE, algorithms: ['HS256'] })
+      const { payload } = await jwtVerify(token, this.key, { issuer: ISSUER, audience: AUDIENCE, algorithms: ['HS256'], requiredClaims: ['iat'] })
       const id = Number(payload.sub)
-      return Number.isSafeInteger(id) && id > 0 ? id : null
+      return Number.isSafeInteger(id) && id > 0 ? { userId: id, issuedAt: payload.iat! } : null
     } catch {
       return null
     }
