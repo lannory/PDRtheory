@@ -460,6 +460,41 @@ details.group[open] > summary::before {
   flex-direction: column;
   gap: 8px;
 }
+
+/* As in the real exam: answers on the left, the illustration on the right. */
+.q-body.with-images {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+.q-body.with-images .q-images {
+  grid-column: 2;
+  grid-row: 1;
+  margin-bottom: 0;
+  justify-content: center;
+}
+.q-body.with-images .options {
+  grid-column: 1;
+  grid-row: 1;
+}
+.q-body.with-images .q-images img {
+  max-height: 420px;
+}
+/* Phones: one column, picture above the answers. */
+@media (max-width: 760px) {
+  .q-body.with-images {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .q-body.with-images .q-images,
+  .q-body.with-images .options {
+    grid-column: 1;
+    grid-row: auto;
+  }
+  .q-body.with-images .q-images {
+    margin-bottom: 4px;
+  }
+}
 .option {
   display: grid;
   grid-template-columns: 30px 1fr;

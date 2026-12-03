@@ -18,9 +18,10 @@ export function QuestionCard({ question, topic, chosen, reveal, explanation, onC
   const [zoom, setZoom] = useState<string | null>(null)
   const answered = chosen !== undefined
   const locked = answered || !onChoose
+  const hasImages = question.images.length > 0
 
   return (
-    <article className="card">
+    <article className="card qcard">
       <div className="q-head">
         {position && <strong style={{ color: 'var(--text)' }}>{position}</strong>}
         <span>
@@ -31,28 +32,31 @@ export function QuestionCard({ question, topic, chosen, reveal, explanation, onC
 
       <div className="q-text">{question.text}</div>
 
-      {question.images.length > 0 && (
-        <div className="q-images">
-          {question.images.map((src) => (
-            <img key={src} src={src} alt="Ілюстрація до питання" onClick={() => setZoom(src)} />
-          ))}
-        </div>
-      )}
+      {/* Options on the left, the illustration (if any) on the right; on phones the picture goes first. */}
+      <div className={`q-body ${hasImages ? 'with-images' : ''}`}>
+        {hasImages && (
+          <div className="q-images">
+            {question.images.map((src) => (
+              <img key={src} src={src} alt="Ілюстрація до питання" title="Збільшити" onClick={() => setZoom(src)} />
+            ))}
+          </div>
+        )}
 
-      <div className="options" role="group" aria-label="Варіанти відповіді">
-        {question.options.map((o) => {
-          const cls = ['option']
-          if (reveal && answered) {
-            if (o.n === question.correct) cls.push('correct')
-            else if (o.n === chosen) cls.push('wrong')
-          } else if (o.n === chosen) cls.push('chosen')
-          return (
-            <button key={o.n} className={cls.join(' ')} disabled={locked} onClick={() => onChoose?.(o.n)} aria-pressed={o.n === chosen}>
-              <span className="key">{o.n}</span>
-              <span>{o.text}</span>
-            </button>
-          )
-        })}
+        <div className="options" role="group" aria-label="Варіанти відповіді">
+          {question.options.map((o) => {
+            const cls = ['option']
+            if (reveal && answered) {
+              if (o.n === question.correct) cls.push('correct')
+              else if (o.n === chosen) cls.push('wrong')
+            } else if (o.n === chosen) cls.push('chosen')
+            return (
+              <button key={o.n} className={cls.join(' ')} disabled={locked} onClick={() => onChoose?.(o.n)} aria-pressed={o.n === chosen}>
+                <span className="key">{o.n}</span>
+                <span>{o.text}</span>
+              </button>
+            )
+          })}
+        </div>
       </div>
 
       {reveal && answered && (
