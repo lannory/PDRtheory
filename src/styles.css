@@ -370,6 +370,17 @@ select {
   background: var(--surface-2);
 }
 
+.check {
+  cursor: pointer;
+  flex-wrap: nowrap;
+}
+.check input {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  accent-color: var(--accent);
+}
+
 /* topic list */
 .topic-list {
   display: flex;

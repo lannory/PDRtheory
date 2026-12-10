@@ -84,6 +84,15 @@ export function SettingsPage() {
           <input type="number" min={1} max={10} value={settings.mistakesStreakToClear} onChange={(e) => set({ mistakesStreakToClear: num(e.target.value, 1, 10) })} style={{ width: 80 }} />
           <span className="muted">правильних відповідей поспіль</span>
         </label>
+        <div>
+          <label className="row check">
+            <input type="checkbox" checked={settings.autoAdvance} onChange={(e) => set({ autoAdvance: e.target.checked })} aria-describedby="auto-advance-hint" />
+            <span>Після правильної відповіді одразу переходити до наступного питання</span>
+          </label>
+          <p id="auto-advance-hint" className="muted small" style={{ margin: '4px 0 0' }}>
+            Після помилки питання лишається на екрані, щоб можна було прочитати пояснення. На іспиті перехід і так автоматичний.
+          </p>
+        </div>
       </section>
 
       <section className="card stack">
