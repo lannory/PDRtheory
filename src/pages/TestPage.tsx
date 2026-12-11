@@ -67,6 +67,9 @@ export function TestPage() {
             break
           }
         }
+      } else if (res?.correct && store.getState().settings.autoAdvance) {
+        const s = store.getState().session
+        if (s) store.setCurrent(s.current + 1) // stays on the last question
       }
     },
     [qid, store, showResult, isExam],
@@ -107,6 +110,7 @@ export function TestPage() {
       const q = store.data.byId.get(s.questionIds[s.current])
       if (!q) return
       if (/^[1-9]$/.test(e.key)) {
+        if (e.repeat) return // a held key must not answer the questions that follow
         const n = Number(e.key)
         if (q.options.some((o) => o.n === n) && s.answers[q.id] === undefined) {
           e.preventDefault()
@@ -182,9 +186,15 @@ export function TestPage() {
           {session.questionIds.map((id, i) => {
             const a = session.answers[id]
             const cls = [i === current ? 'current' : '']
-            if (a !== undefined) cls.push(isExam ? 'answered' : a === store.correctOf(id) ? 'ok' : 'bad')
+            const right = a === store.correctOf(id)
+            if (a !== undefined) cls.push(right ? 'ok' : 'bad')
             return (
-              <button key={id} className={cls.join(' ')} onClick={() => store.setCurrent(i)} aria-label={`Питання ${i + 1}`}>
+              <button
+                key={id}
+                className={cls.join(' ')}
+                onClick={() => store.setCurrent(i)}
+                aria-label={`Питання ${i + 1}${a === undefined ? '' : right ? ', правильно' : ', неправильно'}`}
+              >
                 {i + 1}
               </button>
             )

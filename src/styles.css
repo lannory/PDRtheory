@@ -15,6 +15,7 @@
   --ok-bg: rgba(60, 207, 126, 0.14);
   --bad: #ff6b6b;
   --bad-bg: rgba(255, 107, 107, 0.14);
+  --on-mark: #10151b; /* text on a solid --ok / --bad fill */
   --warn: #f5b546;
   --shadow: 0 6px 24px rgba(0, 0, 0, 0.35);
   --radius: 12px;
@@ -36,6 +37,7 @@
   --ok-bg: rgba(24, 136, 74, 0.12);
   --bad: #d43c3c;
   --bad-bg: rgba(212, 60, 60, 0.1);
+  --on-mark: #ffffff; /* text on a solid --ok / --bad fill */
   --warn: #b7790c;
   --shadow: 0 4px 18px rgba(20, 30, 50, 0.1);
 }
@@ -370,6 +372,17 @@ select {
   background: var(--surface-2);
 }
 
+.check {
+  cursor: pointer;
+  flex-wrap: nowrap;
+}
+.check input {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  accent-color: var(--accent);
+}
+
 /* topic list */
 .topic-list {
   display: flex;
@@ -459,6 +472,41 @@ details.group[open] > summary::before {
   display: flex;
   flex-direction: column;
   gap: 8px;
+}
+
+/* As in the real exam: answers on the left, the illustration on the right. */
+.q-body.with-images {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+.q-body.with-images .q-images {
+  grid-column: 2;
+  grid-row: 1;
+  margin-bottom: 0;
+  justify-content: center;
+}
+.q-body.with-images .options {
+  grid-column: 1;
+  grid-row: 1;
+}
+.q-body.with-images .q-images img {
+  max-height: 420px;
+}
+/* Phones: one column, picture above the answers. */
+@media (max-width: 760px) {
+  .q-body.with-images {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .q-body.with-images .q-images,
+  .q-body.with-images .options {
+    grid-column: 1;
+    grid-row: auto;
+  }
+  .q-body.with-images .q-images {
+    margin-bottom: 4px;
+  }
 }
 .option {
   display: grid;
@@ -576,16 +624,17 @@ details.group[open] > summary::before {
   font-size: 0.85rem;
   font-variant-numeric: tabular-nums;
 }
-.navgrid button.answered {
-  background: color-mix(in srgb, var(--accent) 22%, var(--surface));
-}
 .navgrid button.ok {
-  background: var(--ok-bg);
+  background: var(--ok);
   border-color: var(--ok);
+  color: var(--on-mark);
+  font-weight: 600;
 }
 .navgrid button.bad {
-  background: var(--bad-bg);
+  background: var(--bad);
   border-color: var(--bad);
+  color: var(--on-mark);
+  font-weight: 600;
 }
 .navgrid button.current {
   outline: 2px solid var(--accent);

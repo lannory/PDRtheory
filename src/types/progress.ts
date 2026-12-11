@@ -93,6 +93,8 @@ export interface Settings {
   category: string
   /** Correct answers in a row that remove a question from the mistakes list. */
   mistakesStreakToClear: number
+  /** Practice: go to the next question by itself after a correct answer. */
+  autoAdvance: boolean
   examQuestionCount: number
   examMinutes: number
   examMaxMistakes: number
@@ -102,6 +104,7 @@ export interface Settings {
 export const DEFAULT_SETTINGS: Settings = {
   category: 'B',
   mistakesStreakToClear: 2,
+  autoAdvance: false,
   examQuestionCount: 20,
   examMinutes: 20,
   examMaxMistakes: 2,

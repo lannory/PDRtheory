@@ -2,7 +2,10 @@
  * Two "devices" (separate stores, storage and localStorage) syncing through a
  * real in-process server.
  */
+import fs from 'node:fs'
 import http from 'node:http'
+import os from 'node:os'
+import path from 'node:path'
 import type { AddressInfo } from 'node:net'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { createApp } from './app.ts'
@@ -38,9 +41,11 @@ const ids = bank.questions.map((q) => q.id)
 let server: http.Server
 let db: Db
 let base: string
+let dir: string
 
 beforeEach(async () => {
-  db = new Db(':memory:')
+  dir = fs.mkdtempSync(path.join(os.tmpdir(), 'pdr-test-'))
+  db = new Db({ url: `file:${path.join(dir, 'test.db')}` })
   server = http.createServer(createApp({ db, jwtSecret: 'x'.repeat(40) }))
   await new Promise<void>((r) => server.listen(0, '127.0.0.1', r))
   base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`
@@ -49,6 +54,12 @@ beforeEach(async () => {
 afterEach(async () => {
   await new Promise((r) => server.close(r))
   db.close()
+  // Windows may still hold the file for a moment after close; a leftover temp dir is harmless.
+  try {
+    fs.rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 50 })
+  } catch {
+    /* ignore */
+  }
 })
 
 async function device() {
@@ -136,6 +147,32 @@ describe('sync between devices', () => {
 
     await a.sync.login('me@example.com', 'password123', 'login')
     expect(a.store.getState().stats.get('1-1')?.inMistakes).toBe(true)
+  })
+
+  it('after the account is deleted and registered again, the device uploads its progress', async () => {
+    const a = await device()
+    await a.sync.login('me@example.com', 'password123', 'register')
+    a.store.answerStandalone('1-1', 2, 100)
+    await a.sync.syncNow()
+
+    // The database is wiped: same port, empty data (the new account will get id 1 again).
+    server.closeAllConnections()
+    await new Promise((r) => server.close(r))
+    db.close()
+    await new Promise((r) => setTimeout(r, 1100)) // the new account is created in a later second than the old token
+    db = new Db({ url: `file:${path.join(dir, 'fresh.db')}` })
+    server = http.createServer(createApp({ db, jwtSecret: 'x'.repeat(40) }))
+    await new Promise<void>((r) => server.listen(Number(new URL(base).port), '127.0.0.1', r))
+
+    await a.sync.syncNow()
+    expect(a.sync.getStatus().state).toBe('expired')
+    await a.sync.login('me@example.com', 'new-password1', 'register')
+    expect(a.sync.getStatus().user?.id).toBe(1) // id reused; the old access token must not work for it
+    expect(a.store.getState().answers).toHaveLength(1) // kept on the device
+
+    const b = await device()
+    await b.sync.login('me@example.com', 'new-password1', 'login')
+    expect(b.store.getState().stats.get('1-1')?.inMistakes).toBe(true)
   })
 
   it('keeps changes made offline and sends them later', async () => {

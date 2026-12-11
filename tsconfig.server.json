@@ -16,5 +16,5 @@
     "noUnusedParameters": true,
     "erasableSyntaxOnly": true
   },
-  "include": ["server", "src/types", "src/sync/protocol.ts"]
+  "include": ["server", "api", "src/types", "src/sync/protocol.ts"]
 }

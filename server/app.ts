@@ -59,15 +59,16 @@ export function createApp(cfg: AppConfig): http.RequestListener {
 
   async function issueTokens(user: Pick<UserRow, 'id' | 'email'>): Promise<AuthResponse> {
     const refresh = newRefreshToken()
-    db.addRefreshToken(refresh.hash, user.id, Date.now() + refreshTtlMs)
+    await db.addRefreshToken(refresh.hash, user.id, Date.now() + refreshTtlMs)
     return { accessToken: await jwt.sign(user.id), expiresIn: jwt.ttlSeconds, refreshToken: refresh.token, user: { id: user.id, email: user.email } }
   }
 
   async function authUser(req: Req): Promise<UserRow> {
     const m = /^Bearer (.+)$/.exec(req.headers.authorization ?? '')
-    const id = m ? await jwt.verify(m[1]!) : null
-    const user = id ? db.userById(id) : null
-    if (!user) throw new HttpError(401, 'Потрібно увійти.')
+    const token = m ? await jwt.verify(m[1]!) : null
+    const user = token ? await db.userById(token.userId) : null
+    // A token older than the account was issued to a deleted account that had the same id.
+    if (!user || token!.issuedAt < Math.floor(user.created_at / 1000)) throw new HttpError(401, 'Потрібно увійти.')
     return user
   }
 
@@ -82,7 +83,7 @@ export function createApp(cfg: AppConfig): http.RequestListener {
     'POST /api/auth/register': async (req, body) => {
       const { email, password } = credentials(body)
       limit(req, email)
-      const user = db.createUser(email, await hashPassword(password))
+      const user = await db.createUser(email, await hashPassword(password))
       if (!user) throw new HttpError(409, 'Акаунт з таким email уже існує.')
       return issueTokens(user)
     },
@@ -90,7 +91,7 @@ export function createApp(cfg: AppConfig): http.RequestListener {
     'POST /api/auth/login': async (req, body) => {
       const { email, password } = credentials(body)
       limit(req, email)
-      const user = db.userByEmail(email)
+      const user = await db.userByEmail(email)
       const ok = await verifyPassword(password, user?.password_hash ?? DUMMY_HASH)
       if (!user || !ok) {
         perEmail.hit(email)
@@ -102,15 +103,15 @@ export function createApp(cfg: AppConfig): http.RequestListener {
 
     'POST /api/auth/refresh': async (_req, body) => {
       const token = (body as { refreshToken?: unknown } | null)?.refreshToken
-      const userId = typeof token === 'string' ? db.takeRefreshToken(hashRefreshToken(token)) : null
-      const user = userId ? db.userById(userId) : null
+      const userId = typeof token === 'string' ? await db.takeRefreshToken(hashRefreshToken(token)) : null
+      const user = userId ? await db.userById(userId) : null
       if (!user) throw new HttpError(401, 'Сесія завершилась. Увійдіть знову.')
       return issueTokens(user)
     },
 
     'POST /api/auth/logout': async (_req, body) => {
       const token = (body as { refreshToken?: unknown } | null)?.refreshToken
-      if (typeof token === 'string') db.deleteRefreshToken(hashRefreshToken(token))
+      if (typeof token === 'string') await db.deleteRefreshToken(hashRefreshToken(token))
       return null
     },
 

@@ -36,3 +36,6 @@ Thumbs.db
 
 # sync server database (npm run server)
 data/server/
+
+# Vercel CLI (project link, pulled env)
+.vercel
