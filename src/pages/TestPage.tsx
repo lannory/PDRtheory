@@ -186,9 +186,15 @@ export function TestPage() {
           {session.questionIds.map((id, i) => {
             const a = session.answers[id]
             const cls = [i === current ? 'current' : '']
-            if (a !== undefined) cls.push(isExam ? 'answered' : a === store.correctOf(id) ? 'ok' : 'bad')
+            const right = a === store.correctOf(id)
+            if (a !== undefined) cls.push(right ? 'ok' : 'bad')
             return (
-              <button key={id} className={cls.join(' ')} onClick={() => store.setCurrent(i)} aria-label={`Питання ${i + 1}`}>
+              <button
+                key={id}
+                className={cls.join(' ')}
+                onClick={() => store.setCurrent(i)}
+                aria-label={`Питання ${i + 1}${a === undefined ? '' : right ? ', правильно' : ', неправильно'}`}
+              >
                 {i + 1}
               </button>
             )
