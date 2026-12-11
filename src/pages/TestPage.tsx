@@ -11,16 +11,12 @@ import { score } from '../progress/progress.ts'
 /** Sessions longer than this get a "jump to number" field instead of a grid. */
 const GRID_LIMIT = 120
 
-/** Pause before moving on by itself, long enough to see that the answer was correct. */
-const AUTO_ADVANCE_MS = 800
-
 export function TestPage() {
   const store = useStore()
   const { session } = useAppState()
   const navigate = useNavigate()
   const confirm = useConfirm()
   const shownAt = useRef(0)
-  const advanceTimer = useRef<number | undefined>(undefined)
   /** Id of the result this page just produced: once the session is gone we go there, not home. */
   const [finishedId, setFinishedId] = useState<string | null>(null)
   const showResult = useCallback(
@@ -35,8 +31,6 @@ export function TestPage() {
   useEffect(() => {
     shownAt.current = performance.now()
     window.scrollTo({ top: 0 })
-    // Moving to another question (or leaving the page) cancels a pending auto-advance.
-    return () => window.clearTimeout(advanceTimer.current)
   }, [qid])
 
   const isExam = session?.mode === 'exam'
@@ -74,13 +68,8 @@ export function TestPage() {
           }
         }
       } else if (res?.correct && store.getState().settings.autoAdvance) {
-        const sessionId = store.getState().session?.id
-        advanceTimer.current = window.setTimeout(() => {
-          const s = store.getState().session
-          // Stay if the test is being finished, the picture is zoomed or another test was opened.
-          if (!s || s.id !== sessionId || s.questionIds[s.current] !== qid || document.querySelector('.modal, .lightbox')) return
-          store.setCurrent(s.current + 1) // stays on the last question
-        }, AUTO_ADVANCE_MS)
+        const s = store.getState().session
+        if (s) store.setCurrent(s.current + 1) // stays on the last question
       }
     },
     [qid, store, showResult, isExam],
@@ -121,6 +110,7 @@ export function TestPage() {
       const q = store.data.byId.get(s.questionIds[s.current])
       if (!q) return
       if (/^[1-9]$/.test(e.key)) {
+        if (e.repeat) return // a held key must not answer the questions that follow
         const n = Number(e.key)
         if (q.options.some((o) => o.n === n) && s.answers[q.id] === undefined) {
           e.preventDefault()
